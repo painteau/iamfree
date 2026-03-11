@@ -1,9 +1,13 @@
 # iamfree - A modern guide for lookbusy on Oracle
 
+[![Live Site](https://img.shields.io/badge/Live-iamfree.pages.dev-orange.svg)](https://iamfree.pages.dev/)
 [![Docker Build](https://img.shields.io/badge/docker-build-blue.svg)](https://github.com/painteau/iamfree)
 [![License: GPL](https://img.shields.io/badge/License-GPL-green.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 **iamfree** is a modernized clone of the original [lookbusy](http://www.devin.com/lookbusy/) website by Devin Carraway. It serves as a comprehensive guide and repository for using `lookbusy` to prevent **Oracle Cloud Infrastructure (OCI)** "Always Free" instances from being reclaimed due to inactivity.
+
+## Live Site
+Check out the live guide: **[iamfree.pages.dev](https://iamfree.pages.dev/)**
 
 ## Features
 

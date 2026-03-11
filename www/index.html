@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- SEO Essentials -->
+    <title>iamfree - Prevent Oracle Cloud Idle Instance Reclamation | lookbusy Guide</title>
+    <meta name="description" content="Stop Oracle Cloud (OCI) from reclaiming your 'Always Free' instances. Learn how to use lookbusy to maintain CPU and Memory utilization on Ubuntu, Docker, and Systemd.">
+    <meta name="keywords" content="lookbusy, Oracle Cloud, OCI, Idle Instance, Reclamation, Always Free, Synthetic Load Generator, Ubuntu, Docker, Systemd, OCI A1, OCI E2">
+    <meta name="author" content="Painteau, Devin Carraway">
+    <link rel="canonical" href="https://iamfree.dev/"> <!-- Replace with your actual URL -->
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://iamfree.dev/">
+    <meta property="og:title" content="iamfree - Prevent Oracle Cloud Idle Instance Reclamation">
+    <meta property="og:description" content="A modern, dark-mode guide to using lookbusy to keep your Oracle Cloud Always Free instances active.">
+    <meta property="og:image" content="https://iamfree.dev/og-image.png"> <!-- Suggestion: add an OG image later -->
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://iamfree.dev/">
+    <meta property="twitter:title" content="iamfree - Prevent Oracle Cloud Idle Instance Reclamation">
+    <meta property="twitter:description" content="A modern guide to using lookbusy to keep OCI Always Free instances active. Compiled versions and Docker instructions included.">
+
+    <style>
+        :root {
+            --primary: #ecf0f1;
+            --secondary: #3498db;
+            --bg: #1e272e;
+            --text: #d2dae2;
+            --section-bg: #2f3640;
+            --code-bg: #000000;
+            --code-text: #55efc4;
+            --hr-color: #353b48;
+            --border-color: #353b48;
+            --warning-bg: #3d3d3d;
+            --warning-border: #f1c40f;
+            --btn-hover: #2980b9;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--text);
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+            background-color: var(--bg);
+        }
+        header {
+            margin-bottom: 1rem;
+        }
+        h1 { color: var(--primary); margin: 0; }
+        h2 { color: var(--primary); margin-top: 2rem; margin-bottom: 0.5rem; }
+        h3 { color: var(--primary); margin-top: 1rem; margin-bottom: 0.5rem; }
+        .subtitle { font-style: italic; color: #808e9b; font-size: 1rem; margin-top: 0.5rem; }
+        
+        hr {
+            border: 0;
+            height: 1px;
+            background: var(--hr-color);
+            margin: 2rem 0;
+        }
+
+        section {
+            background: var(--section-bg);
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            margin-bottom: 2rem;
+        }
+        
+        section p:first-child { margin-top: 0; }
+        section p:last-child { margin-bottom: 0; }
+
+        pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 1.5rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            margin: 1rem 0;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+        code {
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+        }
+
+        /* Copy Button Styles */
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: rgba(255, 255, 255, 0.1);
+            color: #808e9b;
+            border: 1px solid var(--border-color);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            opacity: 0.6;
+            user-select: none;
+        }
+        .copy-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: var(--primary);
+            opacity: 1;
+        }
+        .copy-btn.copied {
+            background: #27ae60;
+            color: white;
+            border-color: #27ae60;
+        }
+
+        .downloads { list-style: none; padding: 0; margin: 0; }
+        .downloads li {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .downloads li:last-child { border-bottom: none; }
+        .downloads li:hover { background: #353b48; }
+        .btn {
+            display: inline-block;
+            background: var(--secondary);
+            color: white;
+            padding: 0.5rem 1rem;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .btn:hover { background: var(--btn-hover); }
+        .sig { font-size: 0.8rem; color: #808e9b; margin-left: 10px; }
+        .warning {
+            background: var(--warning-bg);
+            border-left: 5px solid var(--warning-border);
+            padding: 1.5rem;
+            margin: 0.5rem 0 2rem 0;
+            border-radius: 4px;
+            box-shadow: none;
+        }
+        
+        footer {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #808e9b;
+            margin-top: 4rem;
+            padding-bottom: 2rem;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        .grid-item {
+            background: var(--section-bg);
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        a { color: var(--secondary); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>iamfree</h1>
+        <p class="subtitle">A modern guide for lookbusy on Oracle</p>
+    </header>
+
+    <hr>
+
+    <main>
+        <article>
+            <h2>What is lookbusy and why use it?</h2>
+            <section>
+                <p><strong>Lookbusy</strong> is a lightweight tool for generating synthetic load on a Linux system. It allows you to keep your system active by simulating CPU, Memory, and Disk activity at precise levels.</p>
+                <p>This is particularly useful for <strong>Oracle Cloud Infrastructure (OCI)</strong> users who want to keep their "Always Free" instances from being reclaimed. Lookbusy works by adjusting its own consumption in real-time to maintain a steady total system load, regardless of other background processes.</p>
+            </section>
+        </article>
+
+        <hr>
+
+        <article>
+            <h2>Reclamation of Oracle Cloud's Idle Instances</h2>
+            <section class="warning">
+                <p>Oracle Cloud Infrastructure (OCI) may reclaim "Always Free" instances if they are deemed idle for 7 days. An instance is considered idle if:</p>
+                <ul>
+                    <li>CPU utilization for the 95th percentile is <strong>less than 20%</strong></li>
+                    <li>Network utilization is <strong>less than 20%</strong></li>
+                    <li>Memory utilization is <strong>less than 20%</strong> (applies to <strong>A1 shapes</strong> only)</li>
+                </ul>
+                <p><small>Source: <a href="https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm" rel="nofollow" target="_blank">Oracle Documentation</a></small></p>
+            </section>
+        </article>
+
+        <article>
+            <h2>Installation from Source (Ubuntu)</h2>
+            <section>
+                <p>Run these commands to install dependencies, download, and compile lookbusy:</p>
+                <pre><code>sudo apt update && sudo apt install -y curl build-essential
+curl -L <span class="site-url"></span>/downloads/lookbusy-latest.tar.gz -o lookbusy-latest.tar.gz
+tar -xzvf lookbusy-latest.tar.gz
+cd lookbusy-*/
+./configure && make && sudo make install</code></pre>
+            </section>
+        </article>
+
+        <article>
+            <h2>Running as a Systemd Service</h2>
+            <section>
+                <p>To ensure lookbusy starts automatically on boot and stays running in the background, first create the service file:</p>
+                <pre><code>sudo systemctl edit --full --force lookbusy.service</code></pre>
+                <p>Paste the following optimized configuration. We use <code>Nice=19</code> to ensure lookbusy only uses CPU cycles that are not needed by other processes:</p>
+                <pre><code>[Unit]
+            Description=lookbusy - OCI Idle Prevention Service
+            After=network.target
+
+            [Service]
+            Type=simple
+            ExecStart=/usr/local/bin/lookbusy -c 20 -m 0MB
+            Restart=always
+            RestartSec=10
+            KillSignal=SIGINT
+            Nice=19
+
+            # Security Hardening
+            ProtectSystem=full
+            ProtectHome=true
+            NoNewPrivileges=true
+            PrivateTmp=true
+
+            [Install]
+            WantedBy=multi-user.target</code></pre>
+                <p>Finally, enable and start the service:</p>
+                <pre><code>sudo systemctl enable --now lookbusy.service</code></pre>
+            </section>        </article>
+
+        <article>
+            <h2>Verification</h2>
+            <section>
+                <p>Check if the service is running and view the current system load:</p>
+                <pre><code>sudo systemctl status lookbusy.service
+top</code></pre>
+            </section>
+        </article>
+
+        <article>
+            <h2>Configuration Examples for OCI</h2>
+            <div class="grid">
+                <div class="grid-item">
+                    <h3>1. AMD EPYC Instance</h3>
+                    <p><small>(2 cores, 1 GB RAM)</small></p>
+                    <p>Goal: 20% CPU on each core. No RAM required.</p>
+                    <pre><code>lookbusy -n 2 --cpu-util=20</code></pre>
+                </div>
+                <div class="grid-item">
+                    <h3>2. Ampere A1 Instance</h3>
+                    <p><small>(4 cores, 24 GB RAM)</small></p>
+                    <p>Goal: 20% CPU and 20% RAM (~4.8GB).</p>
+                    <pre><code>lookbusy -n 4 --cpu-util=20 -m 5GB</code></pre>
+                </div>
+            </div>
+        </article>
+
+        <article>
+            <h2>Alternative: Docker Usage</h2>
+            <section>
+                <p>If you prefer a containerized approach:</p>
+                <pre><code>sudo docker run -itd --name=lookbusy --restart=always \
+    -e TZ=Europe/Paris \
+    -e CPU_UTIL=10-25 \
+    -e CPU_CORE=1 \
+    -e MEM_UTIL=0 \
+    -e SPEEDTEST_INTERVAL=120 \
+    fogforest/lookbusy</code></pre>
+            </section>
+        </article>
+
+        <article>
+            <h2>Alternative: Docker Compose</h2>
+            <section>
+                <p>Create a <code>docker-compose.yml</code> file:</p>
+                <pre><code>version: '3'
+services:
+  lookbusy:
+    image: fogforest/lookbusy
+    container_name: lookbusy
+    restart: always
+    environment:
+      - TZ=Europe/Paris
+      - CPU_UTIL=10-25
+      - CPU_CORE=1
+      - MEM_UTIL=0
+      - SPEEDTEST_INTERVAL=120</code></pre>
+                <p>Then run:</p>
+                <pre><code>sudo docker-compose up -d</code></pre>
+            </section>
+        </article>
+
+        <article>
+            <h2>Direct Downloads</h2>
+            <section>
+                <ul class="downloads">
+                    <li><span>lookbusy-latest.tar.gz (Always latest version)</span> <div><a href="downloads/lookbusy-latest.tar.gz" class="btn">Download</a><a href="downloads/lookbusy-latest.tar.gz.asc" class="sig">sig</a></div></li>
+                    <li><span>lookbusy-1.4.tar.gz (Latest)</span> <div><a href="downloads/lookbusy-1.4.tar.gz" class="btn">Download</a><a href="downloads/lookbusy-1.4.tar.gz.asc" class="sig">sig</a></div></li>
+                    <li><span>lookbusy-1.3.tar.gz</span> <div><a href="downloads/lookbusy-1.3.tar.gz" class="btn">Download</a><a href="downloads/lookbusy-1.3.tar.gz.asc" class="sig">sig</a></div></li>
+                    <li><span>lookbusy-1.2.tar.gz</span> <div><a href="downloads/lookbusy-1.2.tar.gz" class="btn">Download</a><a href="downloads/lookbusy-1.2.tar.gz.asc" class="sig">sig</a></div></li>
+                    <li><span>lookbusy-1.1.tar.gz</span> <div><a href="downloads/lookbusy-1.1.tar.gz" class="btn">Download</a><a href="downloads/lookbusy-1.1.tar.gz.asc" class="sig">sig</a></div></li>
+                    <li><span>lookbusy-1.0.tar.gz</span> <div><a href="downloads/lookbusy-1.0.tar.gz" class="btn">Download</a><a href="downloads/lookbusy-1.0.tar.gz.asc" class="sig">sig</a></div></li>
+                </ul>
+            </section>
+        </article>
+    </main>
+
+    <footer>
+        <p>Original author: <a href="http://devin.com" rel="author">Devin Carraway</a> &lt;lookbusy @ devin.com&gt;</p>
+        <p>Cloned, modernized and expanded by <strong><a href="https://github.com/painteau/iamfree" target="_blank">Painteau</a></strong> for the OCI Community.</p>
+    </footer>
+
+    <script>
+        // Set dynamic URL in commands
+        const origin = window.location.origin;
+        document.querySelectorAll('.site-url').forEach(span => {
+            span.textContent = origin;
+        });
+
+        // Add copy buttons to code blocks
+        document.querySelectorAll('pre').forEach((pre) => {
+            const codeBlock = pre.querySelector('code');
+            if (!codeBlock) return;
+
+            const button = document.createElement('button');
+            button.className = 'copy-btn';
+            button.textContent = 'Copy';
+            pre.appendChild(button);
+
+            button.addEventListener('click', () => {
+                const code = codeBlock.textContent;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(code).then(() => {
+                        button.textContent = 'Copied!';
+                        button.classList.add('copied');
+                        setTimeout(() => {
+                            button.textContent = 'Copy';
+                            button.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => {
+                        console.error('Failed to copy: ', err);
+                        button.textContent = 'Error';
+                    });
+                } else {
+                    // Fallback for non-secure contexts
+                    const textArea = document.createElement("textarea");
+                    textArea.value = code;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    try {
+                        document.execCommand('copy');
+                        button.textContent = 'Copied!';
+                        button.classList.add('copied');
+                    } catch (err) {
+                        button.textContent = 'Error';
+                    }
+                    document.body.removeChild(textArea);
+                    setTimeout(() => {
+                        button.textContent = 'Copy';
+                        button.classList.remove('copied');
+                    }, 2000);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

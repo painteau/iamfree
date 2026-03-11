@@ -1,0 +1,7 @@
+services:
+  iamfree:
+    build: .
+    container_name: iamfree
+    ports:
+      - "8080:80"
+    restart: always
